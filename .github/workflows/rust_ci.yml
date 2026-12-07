@@ -1,0 +1,22 @@
+name: Rust CI & Steam Modest-Hardware Benchmark
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: ["**"]
+
+jobs:
+  test-and-bench:
+    name: Build, Mathematical PRNG Tests & Software FPS Benchmark
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install X11 development headers
+        run: sudo apt-get update && sudo apt-get install -y libx11-dev
+      - name: Run mathematical & gameplay unit tests
+        run: cargo test --release
+      - name: Build ultra-lightweight release binaries
+        run: cargo build --release
+      - name: Run headless modest-hardware FPS & RAM benchmark
+        run: ./target/release/bahia_desktop --bench

@@ -1,0 +1,1403 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bahía Montecarlo (Anno 1748) — Crónicas de la Brújula de Azar</title>
+  <meta name="description" content="Aventura náutica acogedora del siglo XVIII construida en Rust: explora la niebla lanzando boyas de acuarela y derrota la Calma Gris con amuletos táctiles." />
+  <style>
+    :root {
+      --pergamino: #f5ebd6;
+      --pergamino-oscuro: #e6d5b3;
+      --pergamino-borde: #c4a777;
+      --caoba: #4a2c18;
+      --caoba-clara: #6d4327;
+      --laton: #c79c3e;
+      --laton-brillo: #e6c166;
+      --turquesa: #287e7c;
+      --ultramar: #1b4965;
+      --salvia: #56774c;
+      --terracota: #b55737;
+      --fieltro: #1f4d37;
+      --fieltro-oscuro: #163827;
+      --tinta: #2f2013;
+      --tinta-suave: #614932;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #3a2314;
+      color: var(--tinta);
+      font-family: "Georgia", "Palatino Linotype", "Book Antiqua", serif;
+      overflow: hidden;
+    }
+
+    #mesa-capitan {
+      display: grid;
+      grid-template-rows: 48px 1fr 168px;
+      grid-template-columns: 1fr 330px;
+      width: 100vw;
+      height: 100vh;
+      background: radial-gradient(circle at center, #5c3922 0%, #331e10 100%);
+      padding: 8px;
+      gap: 8px;
+    }
+
+    /* Barra superior de latón y caoba */
+    #barra-superior {
+      grid-column: 1 / 3;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      background: linear-gradient(180deg, #f6ecd8 0%, #e4d2ae 100%);
+      border: 2px solid var(--laton);
+      border-radius: 6px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35), inset 0 1px 0 #fff9ec;
+      font-size: 14px;
+    }
+
+    .titulo-bitacora {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .titulo-bitacora h1 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: 0.05em;
+      color: var(--caoba);
+      font-weight: bold;
+    }
+
+    .sello-rust {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 10px;
+      background: rgba(181, 87, 55, 0.14);
+      border: 1px solid var(--terracota);
+      color: var(--terracota);
+      font-style: italic;
+    }
+
+    .indicadores-mar {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--caoba);
+    }
+
+    .pildora-dato {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      background: rgba(255, 250, 238, 0.72);
+      border: 1px solid var(--pergamino-borde);
+      border-radius: 4px;
+    }
+
+    /* Carta náutica principal */
+    #marco-carta {
+      position: relative;
+      background: var(--pergamino);
+      border: 3px solid var(--laton);
+      border-radius: 6px;
+      overflow: hidden;
+      box-shadow: inset 0 0 32px rgba(92, 57, 34, 0.25), 0 4px 14px rgba(0, 0, 0, 0.4);
+    }
+
+    #lienzo-mar {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    /* Controles flotantes discretos sobre la carta */
+    #controles-cubierta {
+      position: absolute;
+      left: 12px;
+      bottom: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      background: rgba(245, 235, 214, 0.92);
+      border: 1.5px solid var(--laton);
+      border-radius: 6px;
+      padding: 7px 10px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22);
+      font-size: 12.5px;
+    }
+
+    .btn-epoca {
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: bold;
+      color: var(--caoba);
+      background: linear-gradient(180deg, #fbf3e2 0%, #e4cf9f 100%);
+      border: 1.5px solid #a87f2a;
+      border-radius: 4px;
+      padding: 5px 10px;
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.15s ease, background 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+    }
+
+    .btn-epoca:hover {
+      background: linear-gradient(180deg, #fffaf0 0%, #eedaa9 100%);
+      transform: translateY(-1px);
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.24);
+    }
+
+    .btn-epoca:active {
+      transform: translateY(0);
+    }
+
+    .btn-epoca.activo {
+      background: linear-gradient(180deg, #f3d27a 0%, #cca03b 100%);
+      color: #2b1708;
+      border-color: #7c5812;
+    }
+
+    .btn-epoca.primario {
+      background: linear-gradient(180deg, #d97854 0%, #b55737 100%);
+      color: #fff9f0;
+      border-color: #7e351c;
+    }
+
+    .btn-epoca.primario:hover {
+      background: linear-gradient(180deg, #e58865 0%, #c46240 100%);
+    }
+
+    /* Botón flotante de atraque cuando estamos junto a un muelle */
+    #aviso-muelle {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: none;
+      align-items: center;
+      gap: 10px;
+      background: rgba(248, 239, 219, 0.96);
+      border: 2px solid var(--terracota);
+      border-radius: 6px;
+      padding: 8px 16px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+      font-size: 13.5px;
+      z-index: 10;
+    }
+
+    /* Esquina secreta: El Monóculo de Latón */
+    #rincon-monoculo {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 12;
+    }
+
+    /* Cuaderno de Viaje (Columna derecha) */
+    #cuaderno-viaje {
+      grid-row: 2 / 4;
+      grid-column: 2 / 3;
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(180deg, #f7eedb 0%, #ead9b7 100%);
+      border: 3px solid var(--laton);
+      border-radius: 6px;
+      padding: 12px 14px;
+      box-shadow: inset 0 0 24px rgba(110, 74, 38, 0.18), 0 4px 14px rgba(0, 0, 0, 0.4);
+      overflow-y: auto;
+      gap: 10px;
+    }
+
+    .cabecera-seccion {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--caoba-clara);
+      border-bottom: 1px solid var(--pergamino-borde);
+      padding-bottom: 4px;
+      margin: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    #panel-encuentro {
+      background: rgba(255, 251, 242, 0.78);
+      border: 1.5px solid var(--terracota);
+      border-radius: 6px;
+      padding: 10px;
+      display: none;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .barra-progreso {
+      height: 9px;
+      background: #dfd0b0;
+      border-radius: 5px;
+      overflow: hidden;
+      border: 1px solid #b59c6d;
+    }
+
+    .barra-relleno {
+      height: 100%;
+      background: linear-gradient(90deg, var(--turquesa), #48b2ad);
+      transition: width 0.25s ease;
+    }
+
+    .barra-relleno.gris {
+      background: linear-gradient(90deg, #747a78, #959c9a);
+    }
+
+    /* Panel secreto del Monóculo de Latón (estilo da Vinci tinta sepia) */
+    #panel-monoculo {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      background: #e9d7b0;
+      border: 1.5px dashed #7b562d;
+      border-radius: 6px;
+      padding: 9px;
+      color: #3e2813;
+      font-size: 12px;
+    }
+
+    #lienzo-monoculo {
+      width: 100%;
+      height: 150px;
+      background: #efe1c0;
+      border: 1px solid #9d794b;
+      border-radius: 4px;
+    }
+
+    #lista-bitacora {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 12.5px;
+      line-height: 1.42;
+      color: var(--tinta);
+    }
+
+    .entrada-dia {
+      padding: 6px 8px;
+      background: rgba(255, 250, 240, 0.58);
+      border-left: 3px solid var(--laton);
+      border-radius: 0 4px 4px 0;
+    }
+
+    /* El Tapete de Fieltro Verde (Abajo izquierda) */
+    #tapete-fieltro {
+      grid-row: 3 / 4;
+      grid-column: 1 / 2;
+      background: radial-gradient(ellipse at center, #265e43 0%, var(--fieltro-oscuro) 100%);
+      border: 3px solid var(--laton);
+      border-radius: 6px;
+      padding: 10px 14px;
+      color: #f8f1e0;
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      align-items: center;
+      gap: 14px;
+      box-shadow: inset 0 0 26px rgba(0, 0, 0, 0.45), 0 4px 12px rgba(0, 0, 0, 0.4);
+      position: relative;
+    }
+
+    .costura-fieltro {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+
+    .tarjeta-amuleto {
+      min-width: 126px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: rgba(20, 48, 34, 0.72);
+      border: 1.5px solid rgba(212, 175, 55, 0.42);
+      cursor: pointer;
+      transition: all 0.16s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .tarjeta-amuleto:hover {
+      border-color: var(--laton-brillo);
+      background: rgba(34, 78, 55, 0.85);
+    }
+
+    .tarjeta-amuleto.seleccionado {
+      background: linear-gradient(180deg, rgba(212, 175, 55, 0.28) 0%, rgba(30, 72, 50, 0.92) 100%);
+      border: 2px solid var(--laton-brillo);
+      box-shadow: 0 0 12px rgba(230, 193, 102, 0.35);
+    }
+
+    .icono-amuleto {
+      font-size: 20px;
+    }
+
+    .nombre-amuleto {
+      font-size: 12.5px;
+      font-weight: bold;
+      color: #fff6df;
+    }
+
+    .sub-amuleto {
+      font-size: 11px;
+      color: #cfe0d5;
+      font-style: italic;
+    }
+
+    /* Frasco de Luciérnagas */
+    #caja-frasco {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      padding: 7px 12px;
+      border-radius: 6px;
+      background: rgba(16, 42, 30, 0.78);
+      border: 1.5px dashed rgba(230, 193, 102, 0.65);
+      cursor: grab;
+    }
+
+    #caja-frasco.acoplado {
+      border-style: solid;
+      border-color: #ffe27a;
+      background: rgba(68, 92, 38, 0.62);
+      box-shadow: 0 0 16px rgba(255, 224, 102, 0.35);
+    }
+
+    /* Zona de lanzamiento y dado animado */
+    #zona-lanzar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-left: 10px;
+      border-left: 1px solid rgba(212, 175, 55, 0.35);
+    }
+
+    #medallon-resultado {
+      width: 66px;
+      height: 66px;
+      border-radius: 10px;
+      background: radial-gradient(circle at 30% 30%, #fff8e6, #dfc48b);
+      border: 2.5px solid var(--laton);
+      color: var(--caoba);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.38);
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    #medallon-resultado.rodando {
+      transform: rotate(18deg) scale(1.14);
+    }
+
+    #numero-tirada {
+      font-size: 26px;
+      font-weight: bold;
+      line-height: 1;
+    }
+
+    #etiqueta-tirada {
+      font-size: 10px;
+      color: var(--tinta-suave);
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    @media (max-width: 960px) {
+      #mesa-capitan {
+        grid-template-columns: 1fr;
+        grid-template-rows: 46px 1fr 155px 190px;
+        overflow-y: auto;
+      }
+      #barra-superior { grid-column: 1; }
+      #cuaderno-viaje { grid-column: 1; grid-row: 4; }
+      #tapete-fieltro { grid-column: 1; grid-row: 3; }
+    }
+  </style>
+</head>
+<body>
+  <main id="mesa-capitan">
+    <!-- Barra superior de época -->
+    <header id="barra-superior">
+      <div class="titulo-bitacora">
+        <h1>⚓ BAHÍA MONTECARLO <span style="font-weight:normal;font-size:14px;">— Anno 1748</span></h1>
+        <span class="sello-rust" id="estado-motor">Motor Rust Nativo • 60 FPS</span>
+      </div>
+      <div class="indicadores-mar">
+        <div class="pildora-dato" title="Día de travesía y viento local">
+          <span>⛵</span>
+          <span id="txt-dia-viento">Día 1 • Brisa Dorada</span>
+        </div>
+        <div class="pildora-dato" title="Islas descubiertas en la niebla y liberadas de la Calma Gris">
+          <span>🏝️</span>
+          <span id="txt-islas">Islas: 1/7 • Libres: 1/7</span>
+        </div>
+        <div class="pildora-dato" title="Boyas y gaviotas de acuarela listas para sondear la niebla">
+          <span>🎨</span>
+          <span id="txt-boyas">Boyas: 80</span>
+        </div>
+        <div class="pildora-dato" title="Escudos de Sol antiguos">
+          <span>☀️</span>
+          <span id="txt-monedas">Escudos: 65</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Carta Náutica en Acuarela y Pergamino -->
+    <section id="marco-carta" aria-label="Carta Náutica del Archipiélago">
+      <canvas id="lienzo-mar"></canvas>
+
+      <div id="aviso-muelle">
+        <span id="texto-muelle">Puerto a la vista</span>
+        <button id="btn-atracar" class="btn-epoca primario">⚓ Echar el Ancla</button>
+      </div>
+
+      <div id="rincon-monoculo">
+        <button id="btn-monoculo" class="btn-epoca" title="Opcional para mentes curiosas: inspecciona las trazas secretas de tus amuletos como un dibujo de Leonardo">
+          🧐 Monóculo de Latón
+        </button>
+      </div>
+
+      <div id="controles-cubierta">
+        <span style="color:var(--tinta-suave);font-style:italic;">Clic izq: Navegar • Clic der: Lanzar boyas</span>
+        <span style="color:var(--pergamino-borde);">|</span>
+        <span>Sondeo:</span>
+        <button class="btn-epoca btn-cantidad" data-cant="5">5 Boyas</button>
+        <button class="btn-epoca btn-cantidad activo" data-cant="18">18 Boyas</button>
+        <button class="btn-epoca btn-cantidad" data-cant="40">40 Boyas</button>
+        <button id="btn-sondear-proa" class="btn-epoca primario" title="Lanza boyas de acuarela frente a la proa de tu tartana">
+          🎨 Lanzar a Proa
+        </button>
+        <button id="btn-audio" class="btn-epoca" title="Activar o silenciar sonido acústico de madera, mar y cajas de música">
+          🔊 Sonido
+        </button>
+      </div>
+    </section>
+
+    <!-- Cuaderno de Viaje Ilustrado -->
+    <aside id="cuaderno-viaje" aria-label="Cuaderno de Viaje">
+      <h2 class="cabecera-seccion">
+        <span>📖 Cuaderno de Viaje</span>
+        <span id="sub-tartana" style="font-size:11px;font-style:italic;text-transform:none;">Tartana «La Fortuna»</span>
+      </h2>
+
+      <!-- Panel de Encuentro cuando el jugador echa el ancla en una isla -->
+      <div id="panel-encuentro">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong id="enc-titulo" style="font-size:13.5px;color:var(--caoba);">Puerto</strong>
+          <button id="btn-zarpar" class="btn-epoca" style="padding:2px 8px;font-size:11.5px;">⛵ Zarpar</button>
+        </div>
+        <div id="enc-personaje" style="font-size:12px;font-weight:bold;color:var(--terracota);"></div>
+        <div id="enc-objetivo" style="font-size:12px;color:var(--tinta-suave);font-style:italic;"></div>
+        <div style="font-size:11.5px;display:flex;justify-content:space-between;">
+          <span>Sorpresa y Color</span>
+          <span id="enc-marcador-j">0/4</span>
+        </div>
+        <div class="barra-progreso"><div id="enc-barra-j" class="barra-relleno" style="width:0%"></div></div>
+        <div style="font-size:11.5px;display:flex;justify-content:space-between;">
+          <span>Rutina Gris</span>
+          <span id="enc-marcador-g">0/4</span>
+        </div>
+        <div class="barra-progreso"><div id="enc-barra-g" class="barra-relleno gris" style="width:0%"></div></div>
+        <p id="enc-narrativa" style="margin:4px 0 0;font-size:12.5px;line-height:1.38;background:#fffdf7;padding:7px;border-radius:4px;border:1px solid #e0CFAF;"></p>
+        <div id="enc-pista" style="font-size:11.5px;color:var(--salvia);font-style:italic;"></div>
+        <button id="btn-jugar-encuentro" class="btn-epoca primario" style="width:100%;margin-top:2px;">
+          🎲 Jugar Amuleto en Mesa
+        </button>
+      </div>
+
+      <!-- Lente opcional de Leonardo (El Monóculo de Latón) -->
+      <div id="panel-monoculo">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong>🧐 Lente de Leonardo (Opcional)</strong>
+          <span id="mono-armonia" style="font-weight:bold;">Armonía: --%</span>
+        </div>
+        <canvas id="lienzo-monoculo" width="290" height="150"></canvas>
+        <div id="mono-detalle" style="font-size:11.5px;font-weight:bold;color:#6b3e19;"></div>
+        <p id="mono-nota" style="margin:0;font-style:italic;line-height:1.35;"></p>
+      </div>
+
+      <!-- Descripción cálida del amuleto actual -->
+      <div style="background:rgba(255,249,236,0.72);border:1px solid var(--pergamino-borde);border-radius:5px;padding:8px 10px;">
+        <div style="font-size:12px;font-weight:bold;color:var(--caoba);" id="info-amuleto-titulo">Dado de Roble Viejo</div>
+        <p style="margin:4px 0 0;font-size:12px;line-height:1.36;color:var(--tinta-suave);" id="info-amuleto-desc"></p>
+      </div>
+
+      <h3 class="cabecera-seccion" style="margin-top:2px;">Bitácora del Capitán</h3>
+      <div id="lista-bitacora"></div>
+    </aside>
+
+    <!-- El Tapete de Fieltro Verde (Combinación táctil de amuletos) -->
+    <section id="tapete-fieltro" aria-label="Tu Tapete de Fieltro de la Suerte">
+      <div class="costura-fieltro">
+        <div class="tarjeta-amuleto seleccionado" data-amuleto="dado_roble" id="card-dado_roble">
+          <span class="icono-amuleto">🎲</span>
+          <span class="nombre-amuleto">Dado de Roble</span>
+          <span class="sub-amuleto">Cálido, con mañas</span>
+        </div>
+        <div class="tarjeta-amuleto" data-amuleto="ruleta_laton" id="card-ruleta_laton">
+          <span class="icono-amuleto">🧭</span>
+          <span class="nombre-amuleto">Ruleta de Latón</span>
+          <span class="sub-amuleto">Veloz y rígida</span>
+        </div>
+        <div class="tarjeta-amuleto" data-amuleto="caja_musica" id="card-caja_musica">
+          <span class="icono-amuleto">🎼</span>
+          <span class="nombre-amuleto">Caja de Música</span>
+          <span class="sub-amuleto">Relojería fina</span>
+        </div>
+        <div class="tarjeta-amuleto" data-amuleto="prisma_solar" id="card-prisma_solar">
+          <span class="icono-amuleto">💎</span>
+          <span class="nombre-amuleto">Prisma del Sol</span>
+          <span class="sub-amuleto">Luz indomable</span>
+        </div>
+      </div>
+
+      <!-- Mezclador táctil: Frasco de Luciérnagas -->
+      <div id="caja-frasco" title="Agítalo moviendo el ratón encima y haz clic para conectarlo a tu amuleto y limpiar malas rachas">
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="font-size:18px;">🫙✨</span>
+          <strong style="font-size:12.5px;color:#fff5cc;">Frasco de Luciérnagas</strong>
+        </div>
+        <div style="width:128px;height:7px;background:rgba(0,0,0,0.4);border-radius:4px;overflow:hidden;">
+          <div id="barra-luciernagas" style="height:100%;width:65%;background:linear-gradient(90deg,#f5b73b,#fff099);"></div>
+        </div>
+        <span id="estado-frasco" style="font-size:11px;color:#e8ecc7;">Clic: Acoplar • Mueve: Agitar</span>
+      </div>
+
+      <!-- Botón de lanzar sobre el fieltro y medallón de resultado -->
+      <div id="zona-lanzar">
+        <div id="medallon-resultado">
+          <span id="numero-tirada">•</span>
+          <span id="etiqueta-tirada">Fieltro</span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <button id="btn-lanzar-tapete" class="btn-epoca primario" style="padding:9px 15px;font-size:13.5px;">
+            🎲 Lanzar en Tapete
+          </button>
+          <button id="btn-agitar-mano" class="btn-epoca" style="font-size:11.5px;padding:4px 10px;">
+            ✋ Sacudir Amuleto
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const MUNDO_W = 2400;
+      const MUNDO_H = 1600;
+
+      const canvas = document.getElementById("lienzo-mar");
+      const ctx = canvas.getContext("2d");
+      const monoCanvas = document.getElementById("lienzo-monoculo");
+      const monoCtx = monoCanvas.getContext("2d");
+
+      let estado = null;
+      let cantidadBoyas = 18;
+      let cursorCarta = { x: 820, y: 500, visible: false };
+      let boyasVolando = [];
+      let ondasAgua = [];
+      let sonidoActivo = true;
+      let audioCtx = null;
+      let teclas = { izq: false, der: false, arriba: false, abajo: false };
+
+      // Sintetizador acústico artesanal sin archivos pesados (madera, agua, latón, caja de música, cristal)
+      function asegurarAudio() {
+        if (!sonidoActivo) return null;
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+        return audioCtx;
+      }
+
+      function sonarAcustico(tipo, cara = 4) {
+        const ac = asegurarAudio();
+        if (!ac) return;
+        const t0 = ac.currentTime;
+        if (tipo === "dado_roble") {
+          [0, 0.055, 0.12].forEach((dt, i) => {
+            const osc = ac.createOscillator();
+            const g = ac.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(165 + i * 38 + cara * 12, t0 + dt);
+            osc.frequency.exponentialRampToValueAtTime(72, t0 + dt + 0.045);
+            g.gain.setValueAtTime(0.16, t0 + dt);
+            g.gain.exponentialRampToValueAtTime(0.001, t0 + dt + 0.05);
+            osc.connect(g).connect(ac.destination);
+            osc.start(t0 + dt);
+            osc.stop(t0 + dt + 0.055);
+          });
+        } else if (tipo === "ruleta_laton") {
+          for (let i = 0; i < 6; i++) {
+            const dt = i * 0.032;
+            const osc = ac.createOscillator();
+            const g = ac.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(980 + (i % 2) * 220, t0 + dt);
+            g.gain.setValueAtTime(0.06, t0 + dt);
+            g.gain.exponentialRampToValueAtTime(0.001, t0 + dt + 0.025);
+            osc.connect(g).connect(ac.destination);
+            osc.start(t0 + dt);
+            osc.stop(t0 + dt + 0.028);
+          }
+        } else if (tipo === "caja_musica") {
+          const escala = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+          const f = escala[(cara - 1) % 6];
+          [f, f * 1.5].forEach((freq, idx) => {
+            const osc = ac.createOscillator();
+            const g = ac.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(freq, t0 + idx * 0.05);
+            g.gain.setValueAtTime(0.11, t0 + idx * 0.05);
+            g.gain.exponentialRampToValueAtTime(0.0008, t0 + idx * 0.05 + 0.42);
+            osc.connect(g).connect(ac.destination);
+            osc.start(t0 + idx * 0.05);
+            osc.stop(t0 + idx * 0.05 + 0.45);
+          });
+        } else if (tipo === "prisma_solar" || tipo === "luciernagas") {
+          [1174.66, 1567.98, 2093.0].forEach((freq, i) => {
+            const osc = ac.createOscillator();
+            const g = ac.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(freq, t0 + i * 0.03);
+            g.gain.setValueAtTime(0.055, t0 + i * 0.03);
+            g.gain.exponentialRampToValueAtTime(0.0008, t0 + i * 0.03 + 0.35);
+            osc.connect(g).connect(ac.destination);
+            osc.start(t0 + i * 0.03);
+            osc.stop(t0 + i * 0.03 + 0.38);
+          });
+        } else if (tipo === "boya") {
+          const osc = ac.createOscillator();
+          const g = ac.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(340, t0);
+          osc.frequency.exponentialRampToValueAtTime(590, t0 + 0.11);
+          g.gain.setValueAtTime(0.08, t0);
+          g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.14);
+          osc.connect(g).connect(ac.destination);
+          osc.start(t0);
+          osc.stop(t0 + 0.15);
+        }
+      }
+
+      function ajustarLienzo() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(320, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(220, Math.floor(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener("resize", ajustarLienzo);
+      ajustarLienzo();
+
+      async function api(ruta, params = {}) {
+        const qs = new URLSearchParams(params).toString();
+        const url = qs ? `${ruta}?${qs}` : ruta;
+        try {
+          const r = await fetch(url, { method: "POST" });
+          if (r.ok) {
+            estado = await r.json();
+            actualizarInterfaz();
+          }
+        } catch (_e) {
+          document.getElementById("estado-motor").textContent = "Reconectando motor Rust...";
+        }
+      }
+
+      async function refrescarEstado() {
+        try {
+          const r = await fetch("/api/state");
+          if (r.ok) {
+            estado = await r.json();
+            document.getElementById("estado-motor").textContent = "Motor Rust Nativo • Activo";
+            actualizarInterfaz();
+          }
+        } catch (_e) {}
+      }
+
+      function pantallaAMundo(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const px = (clientX - rect.left) / rect.width;
+        const py = (clientY - rect.top) / rect.height;
+        return {
+          x: Math.max(20, Math.min(MUNDO_W - 20, px * MUNDO_W)),
+          y: Math.max(20, Math.min(MUNDO_H - 20, py * MUNDO_H)),
+        };
+      }
+
+      function lanzarAnimacionBoyas(destX, destY, cant) {
+        if (!estado) return;
+        sonarAcustico("boya");
+        const numVis = Math.min(cant, 24);
+        for (let i = 0; i < numVis; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const rad = Math.random() * 145;
+          boyasVolando.push({
+            x0: estado.barco.x,
+            y0: estado.barco.y,
+            x1: Math.max(24, Math.min(MUNDO_W - 24, destX + Math.cos(ang) * rad)),
+            y1: Math.max(24, Math.min(MUNDO_H - 24, destY + Math.sin(ang) * rad)),
+            p: 0,
+            vel: 2.1 + Math.random() * 0.9,
+          });
+        }
+      }
+
+      // Eventos de ratón sobre la carta náutica
+      canvas.addEventListener("mousemove", (e) => {
+        const m = pantallaAMundo(e.clientX, e.clientY);
+        cursorCarta.x = m.x;
+        cursorCarta.y = m.y;
+        cursorCarta.visible = true;
+      });
+      canvas.addEventListener("mouseleave", () => { cursorCarta.visible = false; });
+
+      canvas.addEventListener("click", (e) => {
+        asegurarAudio();
+        const m = pantallaAMundo(e.clientX, e.clientY);
+        ondasAgua.push({ x: m.x, y: m.y, r: 4, a: 0.9, col: "#c79c3e" });
+        api("/api/navegar", { x: m.x.toFixed(1), y: m.y.toFixed(1) });
+      });
+
+      canvas.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        asegurarAudio();
+        const m = pantallaAMundo(e.clientX, e.clientY);
+        lanzarAnimacionBoyas(m.x, m.y, cantidadBoyas);
+        api("/api/boyas", { x: m.x.toFixed(1), y: m.y.toFixed(1), n: cantidadBoyas });
+      });
+
+      // Selector de cantidad de boyas
+      document.querySelectorAll(".btn-cantidad").forEach((b) => {
+        b.addEventListener("click", () => {
+          document.querySelectorAll(".btn-cantidad").forEach((x) => x.classList.remove("activo"));
+          b.classList.add("activo");
+          cantidadBoyas = parseInt(b.dataset.cant, 10) || 18;
+        });
+      });
+
+      document.getElementById("btn-sondear-proa").addEventListener("click", () => {
+        if (!estado) return;
+        const bx = Math.max(40, Math.min(MUNDO_W - 40, estado.barco.x + Math.cos(estado.barco.rumbo) * 210));
+        const by = Math.max(40, Math.min(MUNDO_H - 40, estado.barco.y + Math.sin(estado.barco.rumbo) * 210));
+        lanzarAnimacionBoyas(bx, by, cantidadBoyas);
+        api("/api/boyas", { x: bx.toFixed(1), y: by.toFixed(1), n: cantidadBoyas });
+      });
+
+      document.getElementById("btn-audio").addEventListener("click", (e) => {
+        sonidoActivo = !sonidoActivo;
+        e.currentTarget.textContent = sonidoActivo ? "🔊 Sonido" : "🔇 Silencio";
+      });
+
+      // Selección de amuletos
+      document.querySelectorAll(".tarjeta-amuleto").forEach((card) => {
+        card.addEventListener("click", () => {
+          const tipo = card.dataset.amuleto;
+          sonarAcustico(tipo, 3);
+          api("/api/amuleto", { tipo });
+        });
+      });
+
+      // Frasco de Luciérnagas: agitar moviendo el cursor encima + clic para acoplar
+      let ultimoFrascoX = 0, ultimoFrascoY = 0, acumAgitar = 0;
+      const cajaFrasco = document.getElementById("caja-frasco");
+      cajaFrasco.addEventListener("mousemove", (e) => {
+        const dx = e.clientX - ultimoFrascoX;
+        const dy = e.clientY - ultimoFrascoY;
+        ultimoFrascoX = e.clientX;
+        ultimoFrascoY = e.clientY;
+        acumAgitar += Math.hypot(dx, dy);
+        if (acumAgitar > 85) {
+          acumAgitar = 0;
+          sonarAcustico("luciernagas");
+          api("/api/agitar", { dx: dx.toFixed(1), dy: dy.toFixed(1) });
+        }
+      });
+      cajaFrasco.addEventListener("click", () => {
+        sonarAcustico("luciernagas");
+        api("/api/frasco_toggle");
+      });
+
+      document.getElementById("btn-agitar-mano").addEventListener("click", () => {
+        sonarAcustico("luciernagas");
+        api("/api/agitar", { dx: (Math.random() * 80 - 40).toFixed(1), dy: (Math.random() * 80 - 40).toFixed(1) });
+      });
+
+      function animarTirada() {
+        const med = document.getElementById("medallon-resultado");
+        med.classList.add("rodando");
+        setTimeout(() => med.classList.remove("rodando"), 240);
+      }
+
+      async function ejecutarTiradaTapete() {
+        animarTirada();
+        await api("/api/lanzar_tapete");
+        if (estado && estado.maletin && estado.maletin.ultima) {
+          sonarAcustico(estado.maletin.activo, estado.maletin.ultima.cara);
+        }
+      }
+
+      document.getElementById("btn-lanzar-tapete").addEventListener("click", ejecutarTiradaTapete);
+      document.getElementById("btn-jugar-encuentro").addEventListener("click", ejecutarTiradaTapete);
+
+      document.getElementById("btn-atracar").addEventListener("click", () => api("/api/atracar"));
+      document.getElementById("btn-zarpar").addEventListener("click", () => api("/api/zarpar"));
+      document.getElementById("btn-monoculo").addEventListener("click", () => api("/api/monoculo"));
+
+      // Gobierno con teclado WASD / Flechas
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "a" || e.key === "A" || e.key === "ArrowLeft") teclas.izq = true;
+        if (e.key === "d" || e.key === "D" || e.key === "ArrowRight") teclas.der = true;
+        if (e.key === "w" || e.key === "W" || e.key === "ArrowUp") teclas.arriba = true;
+        if (e.key === "s" || e.key === "S" || e.key === "ArrowDown") teclas.abajo = true;
+        if (e.key === " ") { e.preventDefault(); ejecutarTiradaTapete(); }
+      });
+      window.addEventListener("keyup", (e) => {
+        if (e.key === "a" || e.key === "A" || e.key === "ArrowLeft") teclas.izq = false;
+        if (e.key === "d" || e.key === "D" || e.key === "ArrowRight") teclas.der = false;
+        if (e.key === "w" || e.key === "W" || e.key === "ArrowUp") teclas.arriba = false;
+        if (e.key === "s" || e.key === "S" || e.key === "ArrowDown") teclas.abajo = false;
+      });
+
+      setInterval(() => {
+        if (teclas.izq || teclas.der || teclas.arriba || teclas.abajo) {
+          const timon = (teclas.der ? 0.9 : 0) - (teclas.izq ? 0.9 : 0);
+          const dvelas = (teclas.arriba ? 0.15 : 0) - (teclas.abajo ? 0.15 : 0);
+          api("/api/timon", { t: timon.toFixed(2), dv: dvelas.toFixed(2) });
+        }
+      }, 140);
+
+      function actualizarInterfaz() {
+        if (!estado) return;
+        document.getElementById("txt-dia-viento").textContent =
+          `Día ${estado.dia} • ${estado.viento.nombre}`;
+        document.getElementById("txt-islas").textContent =
+          `Islas: ${estado.islas_descubiertas}/${estado.islas_total} • Libres: ${estado.islas_liberadas}/${estado.islas_total}`;
+        document.getElementById("txt-boyas").textContent = `Boyas: ${estado.boyas}`;
+        document.getElementById("txt-monedas").textContent = `Escudos: ${estado.monedas_sol}`;
+
+        // Aviso de muelle cercano
+        const avisoMuelle = document.getElementById("aviso-muelle");
+        if (estado.barco.isla_amarre >= 0 && !estado.encuentro) {
+          const isla = estado.islas[estado.barco.isla_amarre];
+          avisoMuelle.style.display = "flex";
+          document.getElementById("texto-muelle").textContent =
+            `Aguas de ${isla.nombre} ${isla.gris ? "(Bajo Calma Gris)" : "(Puerto Libre)"}`;
+        } else {
+          avisoMuelle.style.display = "none";
+        }
+
+        // Tarjetas de amuletos
+        document.querySelectorAll(".tarjeta-amuleto").forEach((c) => {
+          c.classList.toggle("seleccionado", c.dataset.amuleto === estado.maletin.activo);
+        });
+        document.getElementById("info-amuleto-titulo").textContent = estado.maletin.nombre_activo;
+        document.getElementById("info-amuleto-desc").textContent = estado.maletin.desc_activo;
+
+        // Frasco de luciérnagas
+        const pctF = Math.round(estado.maletin.frasco_carga * 100);
+        document.getElementById("barra-luciernagas").style.width = `${pctF}%`;
+        cajaFrasco.classList.toggle("acoplado", estado.maletin.frasco_acoplado);
+        document.getElementById("estado-frasco").textContent = estado.maletin.frasco_acoplado
+          ? `✨ Acoplado al Tapete (${pctF}%)`
+          : `Desacoplado (${pctF}%) • Clic para unir`;
+
+        // Última tirada
+        if (estado.maletin.ultima) {
+          document.getElementById("numero-tirada").textContent = estado.maletin.ultima.cara;
+          document.getElementById("etiqueta-tirada").textContent =
+            estado.maletin.ultima.mezclado ? "✨ Viva" : `Rumbo ${estado.maletin.ultima.rosa}`;
+        }
+
+        // Panel de encuentro de isla
+        const pEnc = document.getElementById("panel-encuentro");
+        if (estado.encuentro) {
+          pEnc.style.display = "flex";
+          const isla = estado.islas[estado.encuentro.id_isla];
+          document.getElementById("enc-titulo").textContent = estado.encuentro.titulo;
+          document.getElementById("enc-personaje").textContent = `🗣️ ${isla.personaje}`;
+          document.getElementById("enc-objetivo").textContent = estado.encuentro.objetivo;
+          document.getElementById("enc-marcador-j").textContent =
+            `${estado.encuentro.prog_j}/${estado.encuentro.meta_j}`;
+          document.getElementById("enc-barra-j").style.width =
+            `${Math.min(100, (estado.encuentro.prog_j / Math.max(1, estado.encuentro.meta_j)) * 100)}%`;
+          document.getElementById("enc-marcador-g").textContent =
+            `${estado.encuentro.prog_g}/${estado.encuentro.meta_g}`;
+          document.getElementById("enc-barra-g").style.width =
+            `${Math.min(100, (estado.encuentro.prog_g / Math.max(1, estado.encuentro.meta_g)) * 100)}%`;
+          document.getElementById("enc-narrativa").textContent = estado.encuentro.narrativa;
+          document.getElementById("enc-pista").textContent = `💡 ${estado.encuentro.pista}`;
+        } else {
+          pEnc.style.display = "none";
+        }
+
+        // El Monóculo de Latón
+        const btnMono = document.getElementById("btn-monoculo");
+        const pMono = document.getElementById("panel-monoculo");
+        btnMono.classList.toggle("activo", estado.maletin.monoculo);
+        if (estado.maletin.monoculo) {
+          pMono.style.display = "flex";
+          document.getElementById("mono-armonia").textContent =
+            `Armonía: ${estado.maletin.armonia_pct}%`;
+          document.getElementById("mono-nota").textContent = estado.maletin.nota_monoculo;
+          let det = "";
+          if (estado.maletin.activo === "dado_roble" && estado.maletin.ciclo_dado > 0) {
+            det = `Anillo detectado: repite cada ${estado.maletin.ciclo_dado} pasos (${estado.maletin.estados_dado.slice(0, 5).join(" → ")})`;
+          } else if (estado.maletin.activo === "ruleta_laton" && !estado.maletin.frasco_acoplado) {
+            det = "Proyección cristalina: ¡Observa las 15 franjas paralelas donde caen todas sus jugadas!";
+          } else if (estado.maletin.activo === "caja_musica") {
+            det = `Oído del Relojero: ${Math.round(estado.maletin.sincronia_relojero * 100)}% de cilindros escuchados`;
+          } else {
+            det = "Dispersión libre sin planos ni anillos visibles.";
+          }
+          document.getElementById("mono-detalle").textContent = det;
+          dibujarMonoculoLeonardo();
+        } else {
+          pMono.style.display = "none";
+        }
+
+        // Bitácora
+        const lista = document.getElementById("lista-bitacora");
+        lista.innerHTML = "";
+        estado.cuaderno.forEach((c) => {
+          const div = document.createElement("div");
+          div.className = "entrada-dia";
+          div.innerHTML = `<strong>Día ${c.dia}:</strong> ${c.texto}`;
+          lista.appendChild(div);
+        });
+      }
+
+      // Dibuja el diagrama de tinta sepia estilo da Vinci dentro del Monóculo de Latón
+      function dibujarMonoculoLeonardo() {
+        if (!estado) return;
+        const w = monoCanvas.width;
+        const h = monoCanvas.height;
+        monoCtx.clearRect(0, 0, w, h);
+
+        // Cuadrícula de cuaderno renacentista
+        monoCtx.strokeStyle = "rgba(125, 88, 45, 0.24)";
+        monoCtx.lineWidth = 1;
+        for (let i = 1; i < 6; i++) {
+          monoCtx.beginPath();
+          monoCtx.moveTo((w * i) / 6, 0);
+          monoCtx.lineTo((w * i) / 6, h);
+          monoCtx.stroke();
+          monoCtx.beginPath();
+          monoCtx.moveTo(0, (h * i) / 6);
+          monoCtx.lineTo(w, (h * i) / 6);
+          monoCtx.stroke();
+        }
+
+        const ternas = estado.maletin.ternas || [];
+        monoCtx.fillStyle = "#4d2d12";
+        monoCtx.strokeStyle = "rgba(92, 54, 22, 0.35)";
+        monoCtx.beginPath();
+        ternas.forEach((t, idx) => {
+          const [x, y, z, amu, mez] = t;
+          // Si es la Ruleta de Latón sin mezclar, proyectar el ángulo de Marsaglia (9x - 6y + z)
+          let pxNorm = x;
+          if (amu === "ruleta_laton" && mez === 0) {
+            pxNorm = Math.max(0.02, Math.min(0.98, (9.0 * x - 6.0 * y + z + 5.5) / 15.0));
+          }
+          const px = 10 + pxNorm * (w - 20);
+          const py = 10 + (1.0 - y) * (h - 20);
+          if (idx === 0) monoCtx.moveTo(px, py);
+          else if (amu === "dado_roble" && mez === 0) monoCtx.lineTo(px, py);
+          monoCtx.fillRect(px - 2, py - 2, 4, 4);
+        });
+        if (estado.maletin.activo === "dado_roble" && !estado.maletin.frasco_acoplado) {
+          monoCtx.stroke();
+        }
+      }
+
+      // Renderizador principal de época en Acuarela, Madera, Pergamino y Latón (60 FPS)
+      function dibujarCartaMarina(ts) {
+        requestAnimationFrame(dibujarCartaMarina);
+        const rect = canvas.getBoundingClientRect();
+        const W = rect.width;
+        const H = rect.height;
+        if (W <= 0 || H <= 0) return;
+
+        const sx = W / MUNDO_W;
+        const sy = H / MUNDO_H;
+        const t = ts * 0.001;
+
+        // 1. Mar Mediterráneo en acuarela turquesa
+        const gradMar = ctx.createLinearGradient(0, 0, W, H);
+        gradMar.addColorStop(0, "#236c73");
+        gradMar.addColorStop(0.5, "#2d8987");
+        gradMar.addColorStop(1, "#1f5b6b");
+        ctx.fillStyle = gradMar;
+        ctx.fillRect(0, 0, W, H);
+
+        // Ondas sutiles de agua viva
+        ctx.strokeStyle = "rgba(235, 248, 245, 0.14)";
+        ctx.lineWidth = 1.2;
+        for (let fila = 0; fila < 14; fila++) {
+          const baseY = ((fila + 0.5) / 14) * H;
+          ctx.beginPath();
+          for (let x = 0; x <= W; x += 28) {
+            const wy = baseY + Math.sin(x * 0.025 + t * 1.4 + fila) * 3.5;
+            if (x === 0) ctx.moveTo(x, wy);
+            else ctx.lineTo(x, wy);
+          }
+          ctx.stroke();
+        }
+
+        if (estado) {
+          // 2. Halos de Calma Gris alrededor de islas aún encantadas (ondas circulares rígidas como engranajes)
+          estado.islas.forEach((isla) => {
+            if (isla.descubierta && isla.gris) {
+              const ix = isla.cx * sx;
+              const iy = isla.cy * sy;
+              const ir = isla.r * sx * 2.1;
+              const gGris = ctx.createRadialGradient(ix, iy, ir * 0.2, ix, iy, ir);
+              gGris.addColorStop(0, "rgba(105, 112, 114, 0.45)");
+              gGris.addColorStop(1, "rgba(105, 112, 114, 0)");
+              ctx.fillStyle = gGris;
+              ctx.beginPath();
+              ctx.arc(ix, iy, ir, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          });
+
+          // 3. Islas descubiertas (playa de arena dorada, costa orgánica, vegetación salvia y edificios de época)
+          estado.islas.forEach((isla) => {
+            if (!isla.descubierta || !isla.costa || isla.costa.length === 0) return;
+
+            // Bajío turquesa claro y espuma de rompiente
+            ctx.save();
+            ctx.beginPath();
+            isla.costa.forEach(([px, py], i) => {
+              if (i === 0) ctx.moveTo(px * sx, py * sy);
+              else ctx.lineTo(px * sx, py * sy);
+            });
+            ctx.closePath();
+            ctx.lineWidth = 9;
+            ctx.strokeStyle = isla.gris ? "rgba(195, 200, 198, 0.35)" : "rgba(126, 222, 212, 0.45)";
+            ctx.stroke();
+
+            // Arena de playa
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = "#e5cf9e";
+            ctx.stroke();
+
+            // Interior de tierra firme
+            ctx.fillStyle = isla.gris ? "#768077" : "#618654";
+            ctx.fill();
+            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = "#48321b";
+            ctx.stroke();
+
+            // Muelle de madera y arquitectura de época (torre, faro o tejados terracota)
+            const mx = isla.mx * sx;
+            const my = isla.my * sy;
+            const ix = isla.cx * sx;
+            const iy = isla.cy * sy;
+
+            ctx.strokeStyle = "#6b3e26";
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(ix * 0.3 + mx * 0.7, iy * 0.3 + my * 0.7);
+            ctx.lineTo(mx + (mx - ix) * 0.16, my + (my - iy) * 0.16);
+            ctx.stroke();
+
+            // Iconografía arquitectónica del siglo XVIII en la isla
+            if (isla.tipo === "faro_relojero") {
+              // Torre del Faro de Piedra + Haz giratorio
+              ctx.fillStyle = isla.gris ? "#d4d7d9" : "#fff5dc";
+              ctx.fillRect(ix - 5, iy - 18, 10, 22);
+              ctx.fillStyle = "#b55737";
+              ctx.beginPath();
+              ctx.arc(ix, iy - 19, 6, Math.PI, 0);
+              ctx.fill();
+              // Haz del faro
+              ctx.save();
+              ctx.translate(ix, iy - 18);
+              ctx.rotate(isla.gris ? Math.floor(t * 2) * 0.4 : t * 0.9);
+              const haz = ctx.createLinearGradient(0, 0, 85, 0);
+              haz.addColorStop(0, isla.gris ? "rgba(210,215,220,0.45)" : "rgba(255,225,120,0.55)");
+              haz.addColorStop(1, "rgba(255,225,120,0)");
+              ctx.fillStyle = haz;
+              ctx.beginPath();
+              ctx.moveTo(0, 0);
+              ctx.lineTo(85, -14);
+              ctx.lineTo(85, 14);
+              ctx.closePath();
+              ctx.fill();
+              ctx.restore();
+            } else {
+              // Casitas portuarias con tejados de teja terracota
+              ctx.fillStyle = "#f4ead3";
+              ctx.fillRect(ix - 10, iy - 6, 9, 8);
+              ctx.fillRect(ix + 2, iy - 4, 8, 7);
+              ctx.fillStyle = isla.gris ? "#7d6b65" : "#b85835";
+              ctx.beginPath();
+              ctx.moveTo(ix - 12, iy - 6);
+              ctx.lineTo(ix - 5.5, iy - 12);
+              ctx.lineTo(ix + 1, iy - 6);
+              ctx.fill();
+              ctx.beginPath();
+              ctx.moveTo(ix + 1, iy - 4);
+              ctx.lineTo(ix + 6, iy - 9);
+              ctx.lineTo(ix + 11, iy - 4);
+              ctx.fill();
+            }
+
+            // Cartela caligráfica del nombre de la isla
+            ctx.font = "bold 12px Georgia, serif";
+            ctx.textAlign = "center";
+            const anchoTxt = ctx.measureText(isla.nombre).width + 12;
+            ctx.fillStyle = "rgba(246, 236, 214, 0.88)";
+            ctx.fillRect(ix - anchoTxt / 2, iy + isla.r * sy + 6, anchoTxt, 17);
+            ctx.strokeStyle = "#a68246";
+            ctx.lineWidth = 1;
+            ctx.strokeRect(ix - anchoTxt / 2, iy + isla.r * sy + 6, anchoTxt, 17);
+            ctx.fillStyle = "#3a2210";
+            ctx.fillText(isla.nombre, ix, iy + isla.r * sy + 18);
+            ctx.restore();
+          });
+
+          // 4. Niebla color crema (Pergamino de Montecarlo) sincronizada con la rejilla de Rust
+          if (estado.niebla_hex) {
+            const cols = estado.niebla_cols || 120;
+            const filas = estado.niebla_filas || 80;
+            const cw = W / cols;
+            const ch = H / filas;
+            for (let r = 0; r < filas; r++) {
+              const rowOff = r * cols;
+              for (let c = 0; c < cols; c++) {
+                const nib = parseInt(estado.niebla_hex[rowOff + c], 16);
+                if (nib < 15) {
+                  const opacidad = ((15 - nib) / 15) * 0.92;
+                  ctx.fillStyle = `rgba(241, 229, 202, ${opacidad.toFixed(3)})`;
+                  ctx.fillRect(c * cw - 0.5, r * ch - 0.5, cw + 1.2, ch + 1.2);
+                }
+              }
+            }
+          }
+
+          // Líneas de rumbo de portulano del siglo XVIII sobre la niebla y el mar
+          ctx.save();
+          ctx.strokeStyle = "rgba(138, 102, 54, 0.16)";
+          ctx.lineWidth = 0.8;
+          const rosaX = W * 0.14, rosaY = H * 0.2;
+          for (let i = 0; i < 16; i++) {
+            const a = (i * Math.PI * 2) / 16;
+            ctx.beginPath();
+            ctx.moveTo(rosaX, rosaY);
+            ctx.lineTo(rosaX + Math.cos(a) * W * 1.2, rosaY + Math.sin(a) * W * 1.2);
+            ctx.stroke();
+          }
+          // Pequeña Rosa de los Vientos grabada
+          ctx.fillStyle = "rgba(181, 137, 62, 0.35)";
+          ctx.beginPath();
+          ctx.arc(rosaX, rosaY, 16, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          // 5. Manchas de boyas de acuarela (Montecarlo) — brillan incluso sobre la bruma para revelar islas ocultas
+          const mapaColores = {
+            ultramar: "rgba(29, 78, 104, 0.72)",
+            turquesa: "rgba(46, 139, 136, 0.78)",
+            salvia: "rgba(94, 132, 82, 0.90)",
+            terracota: "rgba(184, 93, 59, 0.92)",
+            oro: "rgba(218, 172, 42, 0.96)",
+          };
+          estado.boyas_mapa.forEach(([bx, by, pig, rad]) => {
+            const px = bx * sx;
+            const py = by * sy;
+            const pr = Math.max(3.2, rad * sx * 0.75);
+            ctx.beginPath();
+            ctx.arc(px, py, pr, 0, Math.PI * 2);
+            ctx.fillStyle = mapaColores[pig] || mapaColores.ultramar;
+            ctx.fill();
+            if (pig === "oro" || pig === "salvia" || pig === "terracota") {
+              ctx.lineWidth = 1;
+              ctx.strokeStyle = pig === "oro" ? "#fff6b3" : "rgba(58, 40, 20, 0.45)";
+              ctx.stroke();
+            }
+          });
+
+          // 6. Pecios de doblones avistados
+          estado.pecios.forEach((p) => {
+            if (p.rescatado) return;
+            const px = p.x * sx;
+            const py = p.y * sy;
+            const pulso = 6 + Math.sin(t * 4) * 2.5;
+            ctx.strokeStyle = "#ffd966";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(px, py, pulso, 0, Math.PI * 2);
+            ctx.stroke();
+          });
+
+          // 7. Rumbo trazado con compás
+          if (estado.barco.destino) {
+            const [dx, dy] = estado.barco.destino;
+            ctx.save();
+            ctx.setLineDash([5, 5]);
+            ctx.strokeStyle = "rgba(199, 156, 62, 0.8)";
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(estado.barco.x * sx, estado.barco.y * sy);
+            ctx.lineTo(dx * sx, dy * sy);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // 8. Estela de espuma de la tartana
+          estado.barco.estela.forEach(([ex, ey, vida, ancho]) => {
+            ctx.beginPath();
+            ctx.arc(ex * sx, ey * sy, Math.max(1.8, ancho * sx * 0.45), 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(248, 245, 234, ${(vida * 0.45).toFixed(2)})`;
+            ctx.fill();
+          });
+
+          // 9. La Tartana Mediterránea «La Fortuna» (Anno 1748)
+          const bx = estado.barco.x * sx;
+          const by = estado.barco.y * sy;
+          ctx.save();
+          ctx.translate(bx, by);
+          ctx.rotate(estado.barco.rumbo);
+
+          // Sombra en el agua
+          ctx.fillStyle = "rgba(15, 38, 44, 0.28)";
+          ctx.beginPath();
+          ctx.ellipse(-1, 3, 17, 7, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Casco de roble y caoba con proa afilada
+          ctx.fillStyle = "#6e3f24";
+          ctx.strokeStyle = "#2f180b";
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(18, 0);
+          ctx.quadraticCurveTo(6, 8, -14, 6);
+          ctx.lineTo(-16, 0);
+          ctx.lineTo(-14, -6);
+          ctx.quadraticCurveTo(6, -8, 18, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Cubierta de pino claro y bauprés
+          ctx.fillStyle = "#c69b63";
+          ctx.beginPath();
+          ctx.ellipse(-1, 0, 11, 4, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#d4af37";
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(14, 0);
+          ctx.lineTo(24, 0);
+          ctx.stroke();
+
+          // Vela latina henchida color crema con franja terracota
+          const desp = Math.max(0.22, estado.barco.velas);
+          ctx.save();
+          ctx.rotate(estado.barco.vela_ang);
+          ctx.fillStyle = "#fff7e2";
+          ctx.strokeStyle = "#8f6838";
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(10, 0);
+          ctx.quadraticCurveTo(0, -14 * desp - 3, -12, -2);
+          ctx.quadraticCurveTo(-2, -4 * desp, 10, 0);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+
+          // Fanal dorado de popa
+          ctx.fillStyle = "#ffe074";
+          ctx.beginPath();
+          ctx.arc(-15, 0, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // 10. Boyas volando por el aire desde la cubierta hacia la niebla
+        for (let i = boyasVolando.length - 1; i >= 0; i--) {
+          const b = boyasVolando[i];
+          b.p += 0.04 * b.vel;
+          if (b.p >= 1) {
+            ondasAgua.push({ x: b.x1, y: b.y1, r: 3, a: 0.85, col: "#fff6d6" });
+            boyasVolando.splice(i, 1);
+            continue;
+          }
+          const wx = b.x0 + (b.x1 - b.x0) * b.p;
+          const wy = b.y0 + (b.y1 - b.y0) * b.p;
+          const arco = Math.sin(b.p * Math.PI) * 26;
+          ctx.fillStyle = "#ffdf73";
+          ctx.beginPath();
+          ctx.arc(wx * sx, wy * sy - arco, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 11. Ondas circulares de acuarela al caer boyas o marcar rumbo
+        for (let i = ondasAgua.length - 1; i >= 0; i--) {
+          const o = ondasAgua[i];
+          o.r += 0.9;
+          o.a -= 0.025;
+          if (o.a <= 0) {
+            ondasAgua.splice(i, 1);
+            continue;
+          }
+          ctx.strokeStyle = o.col;
+          ctx.globalAlpha = o.a;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(o.x * sx, o.y * sy, o.r, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+
+        // 12. Retícula suave de catalejo para sondear con boyas (clic derecho)
+        if (cursorCarta.visible) {
+          ctx.save();
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = "rgba(181, 87, 55, 0.55)";
+          ctx.lineWidth = 1.2;
+          ctx.strokeRect(
+            (cursorCarta.x - 150) * sx,
+            (cursorCarta.y - 150) * sy,
+            300 * sx,
+            300 * sy
+          );
+          ctx.restore();
+        }
+      }
+
+      refrescarEstado();
+      setInterval(refrescarEstado, 160);
+      requestAnimationFrame(dibujarCartaMarina);
+    })();
+  </script>
+</body>
+</html>

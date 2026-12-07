@@ -1,0 +1,26 @@
+[package]
+name = "bahia_montecarlo"
+version = "0.1.0"
+edition = "2021"
+authors = ["Estudio Brújula de Azar"]
+description = "Bahía Montecarlo (Anno 1748) — Aventura náutica de época y exploración táctil impulsada por algoritmos históricos de aleatoriedad."
+license = "MIT"
+
+[lib]
+name = "bahia_montecarlo"
+path = "src/lib.rs"
+
+[[bin]]
+name = "bahia_desktop"
+path = "src/bin/bahia_desktop.rs"
+
+[[bin]]
+name = "bahia_server"
+path = "src/bin/bahia_server.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
