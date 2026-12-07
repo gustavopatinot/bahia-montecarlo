@@ -130,7 +130,10 @@ mod macos {
 
     #[link(name = "macos_window", kind = "static")]
     #[link(name = "Cocoa", kind = "framework")]
+    #[link(name = "AppKit", kind = "framework")]
+    #[link(name = "Foundation", kind = "framework")]
     #[link(name = "CoreGraphics", kind = "framework")]
+    #[link(name = "objc")]
     extern "C" {
         pub fn macos_leer_rss_bytes() -> u64;
         fn macos_ventana_abrir(titulo: *const c_char, ancho: c_int, alto: c_int) -> *mut c_void;
