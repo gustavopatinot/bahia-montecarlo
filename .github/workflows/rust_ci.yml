@@ -1,4 +1,4 @@
-name: Rust CI & Steam Modest-Hardware Benchmark
+name: Rust CI & Steam Modest-Hardware Benchmark (Linux + macOS Apple Silicon)
 
 on:
   push:
@@ -8,14 +8,19 @@ on:
 
 jobs:
   test-and-bench:
-    name: Build, Mathematical PRNG Tests & Software FPS Benchmark
-    runs-on: ubuntu-latest
+    name: Build, PRNG Math Tests & FPS Benchmark (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      - name: Install X11 development headers
+      - name: Install X11 development headers (Linux only)
+        if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libx11-dev
       - name: Run mathematical & gameplay unit tests
-        run: cargo test --release
+        run: cargo test
       - name: Build ultra-lightweight release binaries
         run: cargo build --release
       - name: Run headless modest-hardware FPS & RAM benchmark

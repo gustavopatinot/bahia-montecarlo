@@ -17,7 +17,10 @@ Aventura libre de exploración náutica de época (*Siglo XVIII*) y estrategia a
    - 7 islas con siluetas armónicas de Fourier, puertos, pecios sumergidos de doblones y 6 minijuegos táctiles donde cada tipo de azar brilla sin una sola palabra de jerga técnica.
    - **El Monóculo de Latón** (100 % opcional): lente estilo Leonardo da Vinci en tinta sepia que revela anillos de von Neumann, los 15 planos de Marsaglia y las notas históricas reales.
 
-## Ejecución y Empaquetado Steam
+## Ejecución y Empaquetado Steam (macOS Apple Silicon/Intel y Linux)
+
+- **macOS (`aarch64-apple-darwin` / `x86_64-apple-darwin`)**: Enlaza nativamente con `Cocoa` y `CoreGraphics` del sistema (vía `build.rs` + `src/macos_window.m`). **No requiere X11, XQuartz ni Homebrew**.
+- **Linux / Steam Deck**: Enlaza con `libX11` (`sudo apt-get install libx11-dev`).
 
 ```bash
 # 1. Ejecutar batería de pruebas matemáticas y de juego
@@ -26,13 +29,15 @@ cargo test
 # 2. Compilar binarios nativos ultraligeros (LTO + strip)
 cargo build --release
 
-# 3. Cliente nativo Steam / Linux X11 (o benchmark --bench en consola)
+# 3. Ventana nativa de escritorio (Cocoa en macOS / X11 en Linux) o benchmark en consola
+#    Controles: Clic izq = Navegar | Clic der (o Ctrl+Clic en Mac) = Lanzar boyas
+#    1..4 = Amuletos | F = Luciérnagas | Espacio = Lanzar en tapete | E = Atracar | M = Monóculo
 ./target/release/bahia_desktop
 ./target/release/bahia_desktop --bench
 
-# 4. Servidor autoritativo en Rust + Mesa interactiva de Acuarela, Madera y Latón
+# 4. Servidor autoritativo en Rust + Mesa interactiva de Acuarela, Madera y Latón (con audio acústico)
 ./target/release/bahia_server 8080
 
-# 5. Generar depot para SteamPipe (Linux x64 / Steam Deck)
+# 5. Generar depot para SteamPipe (.app en macOS / binario en Linux y Steam Deck)
 bash scripts/package_steam_depot.sh
 ```
